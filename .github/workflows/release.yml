@@ -8,18 +8,33 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 jobs:
+  osv-scan:
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    with:
+      upload-sarif: true
+      fail-on-vuln: true
+      scan-args: |-
+        --recursive
+        --allow-no-lockfiles
+        ./
   release:
+    needs: osv-scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
       - uses: actions/setup-go@v5
-        with: {go-version: '1.25', cache: false}
+        with: {go-version: '1.26.12', cache: false}
       - run: go test ./... -count=1
       - uses: goreleaser/goreleaser-action@v6
         with: {version: '~> v2', args: "release --clean"}
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
   docker:
+    needs: osv-scan
     runs-on: ubuntu-latest
     permissions: {packages: write}
     steps:
