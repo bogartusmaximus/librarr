@@ -1,0 +1,54 @@
+# Google OSV-Scanner gate for repos without Dependabot alerts.
+# Pin: google/osv-scanner-action v2.8.1 (b063649de1d90608953d3544d68935524358a428)
+name: OSV-Scanner
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+concurrency:
+  group: osv-scanner-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan-pr:
+    name: New vulnerabilities
+    if: github.event_name == 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    with:
+      upload-sarif: true
+      fail-on-vuln: true
+      scan-args: |-
+        --recursive
+        --allow-no-lockfiles
+        ./
+
+  scan-full:
+    name: Full vulnerability scan
+    if: github.event_name != 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    with:
+      upload-sarif: true
+      fail-on-vuln: true
+      scan-args: |-
+        --recursive
+        --allow-no-lockfiles
+        ./
